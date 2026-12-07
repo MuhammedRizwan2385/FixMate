@@ -4,7 +4,7 @@ FixMate is a web-based admin dashboard for mobile repair shops. It helps a servi
 
 > **Repair • Manage • Grow**
 
-🔗 **Live Demo:** _add your deployed link here_
+🔗 **Live Demo:**https://fix-mate-inky-ten.vercel.app
 
 ---
 
