@@ -1,23 +1,26 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Header from '../components/Header'
 import Sidebar from '../components/Sidebar'
 import { Button } from 'react-bootstrap'
 import Modal from 'react-bootstrap/Modal'
 import Form from 'react-bootstrap/Form'
 import { BsFillPeopleFill } from "react-icons/bs"
-import { FaEye } from "react-icons/fa";
+import { FaBackward, FaEye, FaForward } from "react-icons/fa";
 import { MdEdit } from "react-icons/md";
 import { MdDelete } from "react-icons/md";
-import { getAllCustomersAPI, saveCustomerAPI } from '../services/allApi'
+import { deleteCustomerAPI, editCustomerAPI, getAllCustomersAPI, saveCustomerAPI } from '../services/allApi'
 import { toast } from 'react-toastify'
 
 
 
-function Customers() {
-  const [show, setShow] = useState(false);
 
-  // customers: stores the customer records.
-  // setCustomers :updates the customer records.
+
+
+function Customers() {
+  
+
+  // customers: stores the customer records fetched from JSON Server.
+  // setCustomers :updates the customer records to JSON Server.
   //  [] -means initially we are giving it as empty
 
 
@@ -32,9 +35,41 @@ function Customers() {
     address:"",
   })
 
-  const handleClose = () => setShow(false);
-  const handleShow = () => setShow(true);
+  // for editing
+  const [isEditing, setIsEditing] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
 
+  // for searching
+  const[searchKey,setSearchKey]=useState("")
+  // for searching 
+  const filteredCustomers=useMemo(()=>{
+    return customers.filter(item=>item.name.toLowerCase().includes(searchKey.toLowerCase())||item.phone.includes(searchKey)
+  );
+  },[customers,searchKey]);
+
+    // pagination
+  const[currentPage,setCurrentPage]=useState(1)
+  const rowsPerPage=4
+  const lastIndexOfCurrentPage=currentPage*rowsPerPage;
+  const firstIndexofCurrentPage=lastIndexOfCurrentPage-rowsPerPage
+  const currentCustomers=filteredCustomers.slice(firstIndexofCurrentPage,lastIndexOfCurrentPage)
+  const totalPages=Math.ceil(filteredCustomers.length/rowsPerPage);
+
+  // modal
+  const [show, setShow] = useState(false);
+  const handleClose = () => setShow(false);
+  const handleShow = () => {
+    setIsEditing(false);
+    setCustomer({
+    name: "",
+    phone: "",
+    email: "",
+    address:"",
+  });
+    setShow(true);
+  }
+
+  // api implementing function for saving customers
   const saveCustomers=async()=>{
     const {name,phone}=customer;
     if(!name.trim()||!phone.trim()){
@@ -81,6 +116,8 @@ function Customers() {
     try{
       const response=await getAllCustomersAPI();
       setCustomers(response.data);
+      
+      
     }
     catch(err){
       console.log("Error fetching customers:", err)
@@ -90,6 +127,75 @@ function Customers() {
   useEffect(()=>{
     getAllCustomers()
   },[]);
+// handles editing customer
+ const handleEdit = (selectedCustomer) => {
+  setIsEditing(true);
+  setSelectedCustomerId(selectedCustomer.id);
+  setCustomer({
+    name: selectedCustomer.name,
+    phone: selectedCustomer.phone,
+    email: selectedCustomer.email,
+    address: selectedCustomer.address
+  });
+
+  setShow(true);
+};
+
+// function that implements edit customer api
+const updateCustomer = async () => {
+  const { name, phone } = customer;
+
+  if (!name.trim() || !phone.trim()) {
+    toast.info("Please fill the required fields");
+    return;
+  }
+
+  try {
+    const response = await editCustomerAPI(selectedCustomerId, customer);
+
+    if (response.status === 200) {
+      toast.success("Customer Updated Successfully");
+
+      await getAllCustomers();
+
+      setCustomer({
+        name: "",
+        phone: "",
+        email: "",
+        address: ""
+      });
+
+      setSelectedCustomerId(null);
+      setIsEditing(false);
+      handleClose();
+    }
+  } catch (err) {
+    console.log("Error updating customer:", err);
+    toast.warning("Unable to update customer. Please try again.");
+  }
+};
+
+
+ const deleteCustomer = async (customer) => {
+  if (window.confirm("Are you sure you want to delete this customer?")) {
+    try {
+      const response = await deleteCustomerAPI(customer.id);
+
+      if (response.status === 200) {
+        toast.success("Customer deleted successfully");
+        await getAllCustomers();
+      }
+    }
+    catch (err) {
+      console.log("Error deleting customer:", err);
+      toast.warning("Unable to delete customer. Please try again.");
+    }
+  }
+};
+
+
+
+
 
   return (
     <div className="d-flex">
@@ -127,6 +233,7 @@ function Customers() {
               <div>
                 <input 
                   type="search" 
+                  onChange={e=>{setSearchKey(e.target.value);setCurrentPage(1)}}
                   className="form-control" 
                   placeholder="&#x1F50D; Search customers by name or phone..."
                   style={{ width: '350px' }} 
@@ -139,8 +246,13 @@ function Customers() {
                 <Modal show={show} onHide={handleClose}>
                   <Modal.Header closeButton>
                     <div>
-                      <Modal.Title>Add New Customer</Modal.Title>
-                      <p className="text-muted mb-0">Register customer details</p>
+                      <Modal.Title>
+                        {isEditing?"Edit Customer":"Add New Customer"}
+                        
+                        </Modal.Title>
+                      <p className="text-muted mb-0">
+                        {isEditing? "Update customer details":"Register customer details"}
+                      </p>
                     </div>
                   </Modal.Header>
                   <Modal.Body>
@@ -192,8 +304,8 @@ function Customers() {
                     <Button variant="secondary" onClick={handleClose}>
                       Cancel
                     </Button>
-                    <Button variant="primary" onClick={saveCustomers}>
-                      Save Customer
+                    <Button variant="primary" onClick={isEditing?updateCustomer:saveCustomers}>
+                     {isEditing?"Save Changes":"Save Customer"} 
                     </Button>
                   </Modal.Footer>
                 </Modal>
@@ -214,13 +326,15 @@ function Customers() {
                 </thead>
                 <tbody>
                   {/* conditional rendering */}
-                  {customers.length===0?(
+                  {currentCustomers.length===0?(
                    <tr>
                     <td colSpan="6" className='text-center py-5'>
                       <div className="mb-3">
                        <BsFillPeopleFill size={40} className="text-secondary" />
                       </div>
-                       <h5 className="text-muted">No customers yet</h5>
+                       <h5 className="text-muted">
+                        {searchKey ? "No matching customers found" : "No customers yet"}
+                        </h5>
 
                      <p className="text-muted mb-0">
                        Start by adding your first customer to FixMate.
@@ -228,28 +342,70 @@ function Customers() {
                     </td>
                    </tr> 
                   ):(
-                    customers.map((customer,index)=>(
+                    currentCustomers.map((customer,index)=>(
                     <tr key={customer.id}>
-                      <td>{index+1}</td>
+                      <td>{firstIndexofCurrentPage +index+1}</td>
                       <td>{customer.name}</td>
                       <td>{customer.phone}</td> 
                       <td>{customer.email}</td>
                       <td>{customer.address}</td>
                       <td>
-                        <Button variant="primary" className='me-3'><FaEye className='text-light'/>View</Button>
-                        <Button variant="warning" className='me-3' ><MdEdit className='text-light' />Edit</Button>
-                        <Button variant="danger" className='me-3' ><MdDelete className='text-light'  />Delete</Button>
+                        {/* <Button variant="primary" className='me-3 text-light'><FaEye className='text-light'/>View</Button> */}
+                        <Button variant="warning" className='me-3 text-light 'size="sm" onClick={() => handleEdit(customer)}
+                       ><MdEdit className='text-light' />Edit</Button>
+
+                        <Button variant="danger" className='me-3 text-light' size="sm" onClick={()=>deleteCustomer(customer)} ><MdDelete className='text-light' />Delete</Button>
                       </td>
                     </tr>
                   )))}
                 </tbody>
               </table>
+              
+            {/* Pagination */}
+            {/* Pagination */}
+                       <div className="d-flex align-items-center justify-content-between">
+           
+                         <span className="text-muted">
+                           Showing {filteredCustomers.length === 0
+                             ? 0
+                             : firstIndexofCurrentPage + 1}
+                           {" - "}
+                           {Math.min(lastIndexOfCurrentPage, filteredCustomers.length)}
+                           {" of "}
+                           {filteredCustomers.length} customers
+                         </span>
+           
+                         <div className="d-flex align-items-center">
+           
+                           <button
+                             disabled={currentPage === 1}
+                             onClick={() => setCurrentPage(currentPage - 1)}
+                             className="btn"
+                           >
+                             <FaBackward />
+                           </button>
+           
+                           {currentPage} of {totalPages || 1}
+           
+                           <button
+                             disabled={currentPage >= totalPages || totalPages === 0}
+                             onClick={() => setCurrentPage(currentPage + 1)}
+                             className="btn"
+                           >
+                             <FaForward />
+                           </button>
+           
+                         </div>
+           
+                       </div>
+            
+        </div>
             </div>
           </div>
 
         </div>
       </div>
-    </div>
+    
   )
 }
 

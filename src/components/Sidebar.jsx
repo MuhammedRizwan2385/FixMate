@@ -7,8 +7,9 @@ const menuItems=[
   {name:"Dashboard",path:'/dashboard'},
   {name:"Customers",path:'/customers'},
   {name:"Repairs",path:'/repairs'},
-  {name:"Technicians",path:'/payments'},
-  {name:"Reports",path:'/reports'},
+  {name:"Technicians",path:'/technicians'},
+  {name:"Payments",path:'/payments'},
+ 
 ]
 
 

@@ -12,6 +12,12 @@ function StatusBadge({status}) {
         Repairing:'info',
         Completed:'success',
         Delivered:'success',
+       
+        Available:"success",
+        Busy:"warning",
+        Unavailable:"danger",
+        Paid:"success",
+        Pending:"warning"
 
     }
 
