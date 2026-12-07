@@ -367,9 +367,9 @@ function Payments() {
     <div className="d-flex">
 
       {/* Sidebar */}
-      <div style={{ width: '250px' }}>
-        <Sidebar />
-      </div>
+      <div className="sidebar-wrapper">
+  <Sidebar />
+</div>
 
       {/* Main Content */}
       <div className="flex-grow-1 bg-light min-vh-100">
