@@ -129,19 +129,19 @@ Because the app uses client-side routing, configure a rewrite so all routes serv
 ## 🖼️ Screenshots
 
 ### Dashboard
-![Dashboard](screenshots/dashboard.png)
+![Dashboard](screenshots/Dashboard.png)
 
 ### Customer Management
-![Customers](screenshots/customers.png)
+![Customers](screenshots/Customers.png)
 
 ### Repair Management
-![Repairs](screenshots/repairs.png)
+![Repairs](screenshots/Repairs.png)
 
 ### Technician Management
-![Technicians](screenshots/technicians.png)
+![Technicians](screenshots/Technicians.png)
 
 ### Payments
-![Payments](screenshots/payments.png)
+![Payments](screenshots/Payments.png)
 
 ### Printable Payment Receipt
 ![Payment Receipt](screenshots/payment-receipt.png)
